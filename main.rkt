@@ -304,9 +304,8 @@
     (test
      "(condition? (condition (make-message-condition \"hello\") (make-message-condition \"goodbye\")))"
      '("#t"))
-    ;; TODO: these two throw InvalidCastException (Jig/ConditionRTD.cs, Accessor), print nothing, and hang the harness
-    ;; (test "(condition-message (make-message-condition \"hello\"))" '("\"hello\""))
-    ;; (test "(condition-message (condition (make-message-condition \"hello\")))" '("\"hello\""))
+    (test "(condition-message (make-message-condition \"hello\"))" '("\"hello\""))
+    (test "(condition-message (condition (make-message-condition \"hello\")))" '("\"hello\""))
     (test "(message-condition? (make-message-condition \"hello\"))" '("#t"))
     (test "(message-condition? (condition (make-message-condition \"hello\")))" '("#t")))))
 
@@ -648,28 +647,27 @@
 (define quasiquotes
   (section
    "Quasiquotation"
-   (list
-    (test "(quasiquote ())" '("()"))
-    (test "(quasiquote x)" '("x"))
-    (test "(quasiquote (a b c))" '("(a b c)"))
-    (test "(quasiquote (a (+ 1 1) c))" '("(a (+ 1 1) c)"))
-    ; TODO: rewrite below as test-seq. Remove test-defns
-    (test-defns "(quasiquote (unquote b))" '("2") '("(define b 2)") '("(define b (if #f #f))"))
-    (test-defns "(quasiquote (a (unquote b) c))"
-                '("(a 2 c)")
-                '("(define b 2)")
-                '("(define b (if #f #f))"))
-    (test-seq (list (test "(define a 1)" '())
-                    (test "(define b 2)" '())
-                    (test "(quasiquote ((unquote-splicing (cons a (cons b '()))) 3 4))"
-                          '("(1 2 3 4)")))
-              (list "(define a)" "(define b)"))
-    (test-seq (list (test "(define a 1)" '())
-                    (test "(define b 2)" '())
-                    (test "(quasiquote (-1 0 (unquote-splicing (cons a (cons b '()))) 3 4))"
-                          '("(-1 0 1 2 3 4)")))
-              (list "(define a)" "(define b)"))
-    (test "(quasiquote (a (unquote (+ 1 1)) c))" '("(a 2 c)")))))
+   (list (test "(quasiquote ())" '("()"))
+         (test "(quasiquote x)" '("x"))
+         (test "(quasiquote (a b c))" '("(a b c)"))
+         (test "(quasiquote (a (+ 1 1) c))" '("(a (+ 1 1) c)"))
+         ; TODO: rewrite below as test-seq. Remove test-defns
+         (test-defns "(quasiquote (unquote b))" '("2") '("(define b 2)") '("(define b (if #f #f))"))
+         (test-defns "(quasiquote (a (unquote b) c))"
+                     '("(a 2 c)")
+                     '("(define b 2)")
+                     '("(define b (if #f #f))"))
+         (test-seq (list (test "(define a 1)" '())
+                         (test "(define b 2)" '())
+                         (test "(quasiquote ((unquote-splicing (cons a (cons b '()))) 3 4))"
+                               '("(1 2 3 4)")))
+                   (list "(define a)" "(define b)"))
+         (test-seq (list (test "(define a 1)" '())
+                         (test "(define b 2)" '())
+                         (test "(quasiquote (-1 0 (unquote-splicing (cons a (cons b '()))) 3 4))"
+                               '("(-1 0 1 2 3 4)")))
+                   (list "(define a)" "(define b)"))
+         (test "(quasiquote (a (unquote (+ 1 1)) c))" '("(a 2 c)")))))
 
 (define calls/cc
   (section
@@ -693,51 +691,51 @@
 ; TODO: figure out what is maths and what is arithmetic and why
 ; or maybe reorganize tests to follow the spec
 (define maths
-  (section "Math procedures"
-           (list (test "(call-with-values (lambda () (div-and-mod -32 7)) (lambda (a b) (cons a b)))"
-                       '("(-5 . 3)"))
-                 (test "(call-with-values (lambda () (div0-and-mod0 -32 7)) (lambda (a b) (cons a b)))"
-                       '("(-5 . 3)"))
-                 (test "(call-with-values (lambda () (div-and-mod 32 -7)) (lambda (a b) (cons a b)))"
-                       '("(-4 . 4)"))
-                 (test "(call-with-values (lambda () (div0-and-mod0 32 -7)) (lambda (a b) (cons a b)))"
-                       '("(-5 . -3)"))
-                 (test "(zero? 1)" '("#f"))
-                 (test "(zero? 0)" '("#t"))
-                 (test "(positive? 0)" '("#f"))
-                 (test "(positive? 1)" '("#t"))
-                 (test "(positive? -1)" '("#f"))
-                 (test "(negative? 1)" '("#f"))
-                 (test "(negative? 0)" '("#f"))
-                 (test "(negative? -1)" '("#t"))
-                 (test "(odd? 1)" '("#t"))
-                 (test "(odd? 0)" '("#f"))
-                 (test "(odd? -1)" '("#t"))
-                 (test "(even? 111)" '("#f"))
-                 (test "(even? 10112)" '("#t"))
-                 (test "(even? 0)" '("#t"))
-                 ;; CLR: the rest need System.Math procedures
-                 ;; (test "(abs -1)" '("1"))
-                 ;; (test "(abs 2)" '("2"))
-                 ;; (test "(abs -1.1)" '("1.1"))
-                 ;; (test "(abs 2.2)" '("2.2"))
-                 ;; (test "(= 2 (round (* (sqrt 2) (sqrt 2))))" '("#t"))
-                 ;; (test "(expt 2 10)" '("1024"))
-                 ;; (test
-                 ;;  "(= 5.0 (floor 5.2))"
-                 ;;  '("#t")) ; NOTE: tests of floor, ceiling, round and truncate are like this to avoid testing how printer formats floats
-                 ;; (test "(= -6.0 (floor -5.2))" '("#t"))
-                 ;; (test "(= 6.0 (ceiling 5.2))" '("#t"))
-                 ;; (test "(= -5.0 (ceiling -5.2))" '("#t"))
-                 ;; (test "(= (round 5.5) 6.0)" '("#t"))
-                 ;; (test "(= (round 5.49) 5.0)" '("#t"))
-                 ;; (test "(= (round -5.5) -6.0)" '("#t"))
-                 ;; (test "(= (round -5.49) -5.0)" '("#t"))
-                 ;; (test "(= (truncate 5.5) 5.0)" '("#t"))
-                 ;; (test "(= (truncate 5.49) 5.0)" '("#t"))
-                 ;; (test "(= (truncate -5.5) -5.0)" '("#t"))
-                 ;; (test "(= (truncate -5.49) -5.0)" '("#t"))
-                 )))
+  (section
+   "Math procedures"
+   (list (test "(call-with-values (lambda () (div-and-mod -32 7)) (lambda (a b) (cons a b)))"
+               '("(-5 . 3)"))
+         (test "(call-with-values (lambda () (div0-and-mod0 -32 7)) (lambda (a b) (cons a b)))"
+               '("(-5 . 3)"))
+         (test "(call-with-values (lambda () (div-and-mod 32 -7)) (lambda (a b) (cons a b)))"
+               '("(-4 . 4)"))
+         (test "(call-with-values (lambda () (div0-and-mod0 32 -7)) (lambda (a b) (cons a b)))"
+               '("(-5 . -3)"))
+         (test "(zero? 1)" '("#f"))
+         (test "(zero? 0)" '("#t"))
+         (test "(positive? 0)" '("#f"))
+         (test "(positive? 1)" '("#t"))
+         (test "(positive? -1)" '("#f"))
+         (test "(negative? 1)" '("#f"))
+         (test "(negative? 0)" '("#f"))
+         (test "(negative? -1)" '("#t"))
+         (test "(odd? 1)" '("#t"))
+         (test "(odd? 0)" '("#f"))
+         (test "(odd? -1)" '("#t"))
+         (test "(even? 111)" '("#f"))
+         (test "(even? 10112)" '("#t"))
+         (test "(even? 0)" '("#t")))))
+;; CLR: the rest need System.Math procedures
+;; (test "(abs -1)" '("1"))
+;; (test "(abs 2)" '("2"))
+;; (test "(abs -1.1)" '("1.1"))
+;; (test "(abs 2.2)" '("2.2"))
+;; (test "(= 2 (round (* (sqrt 2) (sqrt 2))))" '("#t"))
+;; (test "(expt 2 10)" '("1024"))
+;; (test
+;;  "(= 5.0 (floor 5.2))"
+;;  '("#t")) ; NOTE: tests of floor, ceiling, round and truncate are like this to avoid testing how printer formats floats
+;; (test "(= -6.0 (floor -5.2))" '("#t"))
+;; (test "(= 6.0 (ceiling 5.2))" '("#t"))
+;; (test "(= -5.0 (ceiling -5.2))" '("#t"))
+;; (test "(= (round 5.5) 6.0)" '("#t"))
+;; (test "(= (round 5.49) 5.0)" '("#t"))
+;; (test "(= (round -5.5) -6.0)" '("#t"))
+;; (test "(= (round -5.49) -5.0)" '("#t"))
+;; (test "(= (truncate 5.5) 5.0)" '("#t"))
+;; (test "(= (truncate 5.49) 5.0)" '("#t"))
+;; (test "(= (truncate -5.5) -5.0)" '("#t"))
+;; (test "(= (truncate -5.49) -5.0)" '("#t"))
 
 ; TODO: tests for do
 ; TODO: tests for when
